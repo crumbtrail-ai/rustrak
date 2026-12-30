@@ -1,0 +1,91 @@
+# Rustrak as we run it: built from this repository, with PostgreSQL, the
+# dashboard on its own port, and the services it talks to.
+#
+#   cp .env.live.example .env      # and fill in the two secrets
+#   docker compose -f docker-compose.live.yml up -d --build
+name: rustrak
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: rustrak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rustrak}
+      POSTGRES_DB: rustrak
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rustrak -d rustrak"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  server:
+    image: rustrak:live
+    build:
+      context: apps/server
+      args:
+        FEATURES: postgres
+    ports:
+      - "${SERVER_PORT:-20700}:8080"
+    environment:
+      DATABASE_URL: postgres://rustrak:${POSTGRES_PASSWORD:-rustrak}@postgres:5432/rustrak
+      SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:?generate one with openssl rand -hex 32}
+      CREATE_SUPERUSER: ${CREATE_SUPERUSER:-}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:20700}
+      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:20701}
+      RUSTRAK_TELEMETRY: "off"
+      # Our own webhook receivers and shops live on the same private network.
+      RUSTRAK_ALERTS_ALLOW_PRIVATE_NETWORKS: "true"
+      RUSTRAK_UPTIME_ALLOW_PRIVATE_NETWORKS: "true"
+      GITHUB_API_URL: http://github:8080
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_TLS: none
+      SMTP_FROM: rustrak@example.com
+    volumes:
+      - rustrak_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  dashboard:
+    image: rustrak-dashboard:live
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    ports:
+      - "${DASHBOARD_PORT:-20701}:3000"
+    environment:
+      RUSTRAK_API_URL: http://server:8080
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "${MAIL_PORT:-20702}:8025"
+    restart: unless-stopped
+
+  # Small stand-ins for GitHub, the chat webhook, the pager and the shops the
+  # uptime monitors watch.
+  outside:
+    image: rustrak-outside:live
+    build: deploy/outside
+    networks:
+      default:
+        aliases: [github, chat, pager, shop]
+    ports:
+      - "${OUTSIDE_PORT:-20703}:8080"
+    volumes:
+      - outside_data:/data
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  rustrak_data:
+  outside_data:
