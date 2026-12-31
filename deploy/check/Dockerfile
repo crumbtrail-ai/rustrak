@@ -23,10 +23,15 @@ COPY apps/server/ .
 RUN --mount=type=cache,target=/app/target/debug/incremental,sharing=private \
     RUSTC_WORKSPACE_WRAPPER=/llvm/with-coverage cargo build --locked --no-default-features --features ${FEATURES}
 
+# The library the coverage tools need, in a stage of its own: the ones above stay as they were built.
+FROM chef AS llvm
+RUN mkdir /llvm/lib && cp "$(rustc --print sysroot)"/lib/libLLVM*.so* /llvm/lib/
+
 FROM debian:12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libgcc-s1 zlib1g && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /app/target/debug/rustrak /app/rustrak
-COPY --from=chef /llvm /llvm
+COPY --from=llvm /llvm /llvm
 COPY --from=builder /app/src /app/src
 COPY deploy/check/start.sh /app/start.sh
 RUN mkdir -p /app/static /data/sourcemaps && chown -R 65532:65532 /app/static /data
