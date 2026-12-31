@@ -51,6 +51,8 @@ pub(crate) struct UserResponse {
     /// False for an account that signs in through SSO only: it has no
     /// password to change or to confirm a change with.
     has_password: bool,
+    /// What to call the person until they choose a name themselves.
+    display_name: String,
 }
 
 const OIDC_STATE_KEY: &str = "oidc_state";
@@ -138,7 +140,9 @@ impl From<User> for UserResponse {
     fn from(user: User) -> Self {
         let is_admin = user.is_admin();
         let has_password = user.has_password();
+        let local = user.email.split('@').next().unwrap_or_default();
         Self {
+            display_name: local.replace('.', " "),
             id: user.id,
             email: user.email,
             role: user.role,

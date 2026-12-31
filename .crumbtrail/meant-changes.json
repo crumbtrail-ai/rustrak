@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "meant": [
+    {
+      "because": "The new header greets people by name",
+      "at": {
+        "GET /auth/me": [
+          "display_name"
+        ]
+      }
+    },
+    {
+      "because": "The new header greets people by name",
+      "at": {
+        "POST /auth/login": [
+          "user.display_name"
+        ]
+      }
+    },
+    {
+      "because": "The new header greets people by name",
+      "at": {
+        "PATCH /auth/me": [
+          "display_name"
+        ]
+      }
+    },
+    {
+      "because": "The new header greets people by name",
+      "at": {
+        "POST /auth/accept-invitation": [
+          "user.display_name"
+        ]
+      }
+    }
+  ]
+}
