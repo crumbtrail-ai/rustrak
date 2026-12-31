@@ -697,11 +697,10 @@ impl TransactionService {
              FROM transactions \
              WHERE project_id = $1 AND {} {only} \
              GROUP BY transaction_name, op \
-             ORDER BY {} {}, transaction_name ASC, op ASC \
+             ORDER BY {}, transaction_name ASC, op ASC \
              LIMIT ${limit_at} OFFSET ${}",
             filter.condition(),
-            filter.sort.order(),
-            filter.order,
+            crate::pagination::ranked(filter.sort.order()),
             limit_at + 1,
         );
         let like = filter.like();
