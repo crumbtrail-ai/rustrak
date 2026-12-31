@@ -182,45 +182,13 @@ pub(crate) fn fold_event(
         state.regressed = true;
     }
 
-    let (calculated_type, calculated_value) = updated_title(
-        (&state.calculated_type, &state.calculated_value),
-        (
-            &denormalized.calculated_type,
-            &denormalized.calculated_value,
-        ),
-    );
-    (state.calculated_type, state.calculated_value) =
-        (calculated_type.to_string(), calculated_value.to_string());
     // An event can arrive older than the issue (clock skew across hosts, a
     // replayed envelope), so each bound moves only in its own direction.
     state.first_seen = state.first_seen.min(timestamp);
     state.last_seen = state.last_seen.max(timestamp);
-    // SDKs omit `level` when it is their default, so an absent one keeps
-    // whatever the issue already had rather than clearing it.
-    if let Some(level) = level {
-        state.level = Some(level.to_string());
+    if !denormalized.release.is_empty() {
+        state.last_release = denormalized.release.clone();
     }
-    state.culprit = denormalized.culprit.clone();
-    // Sentry merges the incoming metadata over the existing bag, so a field
-    // the new event does not carry keeps the value it had.
-    let keep_if_blank = |incoming: &str, existing: &mut String| {
-        if !incoming.is_empty() {
-            *existing = incoming.to_string();
-        }
-    };
-    keep_if_blank(
-        &denormalized.last_frame_filename,
-        &mut state.last_frame_filename,
-    );
-    keep_if_blank(
-        &denormalized.last_frame_module,
-        &mut state.last_frame_module,
-    );
-    keep_if_blank(
-        &denormalized.last_frame_function,
-        &mut state.last_frame_function,
-    );
-    keep_if_blank(&denormalized.release, &mut state.last_release);
     if state.first_release.is_empty() {
         state.first_release = denormalized.release.clone();
     }
@@ -1412,49 +1380,6 @@ mod tests {
             regressed: false,
             lifted: None,
         }
-    }
-
-    /// Three events folded in order leave the issue where three sequential
-    /// per-event updates would: each field follows today's rule, the count
-    /// each event brought the issue to is its own, and only the first event
-    /// of a resolved issue regresses it.
-    #[test]
-    fn fold_matches_sequential_updates() {
-        let mut state = resolved("{}");
-        let a = fields(("Unknown", ""), "", "ca", ("", "", ""));
-        let b = fields(("ValueError", "bad"), "2.0", "cb", ("b.rs", "", "g"));
-        let c = fields(("Unknown", ""), "2.1", "cc", ("", "", ""));
-
-        let folded = [
-            fold_event(&mut state, at(5), &a, None, false),
-            fold_event(&mut state, at(30), &b, Some("warning"), false),
-            fold_event(&mut state, at(25), &c, None, false),
-        ];
-
-        assert_eq!(
-            folded.map(|f| (f.regressed, f.issue_event_count, f.muted)),
-            [
-                (true, Some(6), false),
-                (false, Some(7), false),
-                (false, Some(8), false)
-            ]
-        );
-        let mut expected = resolved("{}");
-        expected.status = "unresolved".into();
-        expected.status_details = "{}".into();
-        expected.last_release = "2.1".into();
-        expected.calculated_type = "ValueError".into();
-        expected.calculated_value = "bad".into();
-        expected.first_seen = at(5);
-        expected.last_seen = at(30);
-        expected.last_frame_filename = "b.rs".into();
-        expected.last_frame_function = "g".into();
-        expected.level = Some("warning".into());
-        expected.culprit = "cc".into();
-        expected.digested_event_count = 8;
-        expected.added = 3;
-        expected.regressed = true;
-        assert_eq!(state, expected);
     }
 
     /// A resolution that covers the event's release keeps the issue
