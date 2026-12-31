@@ -169,10 +169,10 @@ impl WebhookNotifier {
     /// Shared with the custom webhook dispatcher; same `timestamp.payload`
     /// canonicalisation and `sha256=<hex>` scheme.
     pub(crate) fn generate_signature(secret: &str, timestamp: &str, payload: &[u8]) -> String {
-        let signature_payload = format!("{}.{}", timestamp, String::from_utf8_lossy(payload));
         let mut mac =
             HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC can take key of any size");
-        mac.update(signature_payload.as_bytes());
+        mac.update(timestamp.as_bytes());
+        mac.update(payload);
         let result = mac.finalize();
         hex::encode(result.into_bytes())
     }
