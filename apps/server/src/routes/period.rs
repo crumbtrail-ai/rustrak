@@ -9,14 +9,13 @@
 pub fn parse_period_hours(period: Option<&str>) -> Option<i64> {
     period
         .and_then(|p| {
-            // Accept "24h", "48h", "7d", or bare integers (treated as hours).
-            if let Some(stripped) = p.strip_suffix('h') {
-                stripped.parse::<i64>().ok()
-            } else if let Some(stripped) = p.strip_suffix('d') {
-                stripped.parse::<i64>().ok().and_then(|d| d.checked_mul(24))
-            } else {
-                p.parse::<i64>().ok()
-            }
+            // "24h", "7d", or a bare number of hours.
+            let (number, hours_each) = match p.chars().last() {
+                Some('h') => (&p[..p.len() - 1], 1),
+                Some('d') => (&p[..p.len() - 1], 24),
+                _ => (p, 1),
+            };
+            number.parse::<i64>().ok()?.checked_mul(hours_each)
         })
         // Clamp to 1 hour – 90 days to prevent negative intervals and table scans
         .map(|h| h.clamp(1, 90 * 24))
