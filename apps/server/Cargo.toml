@@ -244,8 +244,10 @@ required-features = ["openapi"]
 
 [profile.release]
 opt-level = 3
-lto = true
-codegen-units = 1
+# We build on every change on our own machine: minutes matter more here than
+# the last few megabytes and percents.
+lto = false
+codegen-units = 16
 strip = true
 # panic = "abort" is intentionally disabled:
 # actix-web uses catch_unwind per request to isolate handler panics and return HTTP 500.
