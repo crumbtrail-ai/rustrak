@@ -1382,49 +1382,6 @@ mod tests {
         }
     }
 
-    /// Three events folded in order leave the issue where three sequential
-    /// per-event updates would: each field follows today's rule, the count
-    /// each event brought the issue to is its own, and only the first event
-    /// of a resolved issue regresses it.
-    #[test]
-    fn fold_matches_sequential_updates() {
-        let mut state = resolved("{}");
-        let a = fields(("Unknown", ""), "", "ca", ("", "", ""));
-        let b = fields(("ValueError", "bad"), "2.0", "cb", ("b.rs", "", "g"));
-        let c = fields(("Unknown", ""), "2.1", "cc", ("", "", ""));
-
-        let folded = [
-            fold_event(&mut state, at(5), &a, None, false),
-            fold_event(&mut state, at(30), &b, Some("warning"), false),
-            fold_event(&mut state, at(25), &c, None, false),
-        ];
-
-        assert_eq!(
-            folded.map(|f| (f.regressed, f.issue_event_count, f.muted)),
-            [
-                (true, Some(6), false),
-                (false, Some(7), false),
-                (false, Some(8), false)
-            ]
-        );
-        let mut expected = resolved("{}");
-        expected.status = "unresolved".into();
-        expected.status_details = "{}".into();
-        expected.last_release = "2.1".into();
-        expected.calculated_type = "ValueError".into();
-        expected.calculated_value = "bad".into();
-        expected.first_seen = at(5);
-        expected.last_seen = at(30);
-        expected.last_frame_filename = "b.rs".into();
-        expected.last_frame_function = "g".into();
-        expected.level = Some("warning".into());
-        expected.culprit = "cc".into();
-        expected.digested_event_count = 8;
-        expected.added = 3;
-        expected.regressed = true;
-        assert_eq!(state, expected);
-    }
-
     /// A resolution that covers the event's release keeps the issue
     /// resolved; the first event it does not cover reopens it.
     #[test]

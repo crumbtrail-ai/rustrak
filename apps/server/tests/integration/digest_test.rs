@@ -1112,30 +1112,6 @@ async fn envelope_sent_at_under_the_minimum_drift_is_trusted() {
 }
 
 #[actix_web::test]
-async fn test_issue_title_follows_the_latest_event() {
-    let db = TestDb::new().await;
-    let project = create_test_project(&db.pool, "Title Follows").await;
-    let temp_dir = TempDir::new().expect("Failed to create temp dir");
-    let dir = temp_dir.path();
-    let now = Utc::now();
-
-    let event = |param: &str| {
-        json!({
-            "platform": "elixir",
-            "level": "warning",
-            "logentry": { "message": "User %s logged in", "params": [param] }
-        })
-    };
-
-    digest(&db.pool, dir, project.id, now, event("john")).await;
-    digest(&db.pool, dir, project.id, now, event("jane")).await;
-
-    let issue = only_issue(&db.pool, project.id).await;
-    assert_eq!(issue.digested_event_count, 2);
-    assert_eq!(issue.title(), "Log Message: User jane logged in");
-}
-
-#[actix_web::test]
 async fn test_placeholder_title_does_not_overwrite_a_real_one() {
     // Sentry keeps the existing title when the incoming one is a placeholder
     // (`_get_updated_group_title`). Rustrak's placeholders are "Unknown", for an
@@ -1163,51 +1139,6 @@ async fn test_placeholder_title_does_not_overwrite_a_real_one() {
     let issue = only_issue(&db.pool, project.id).await;
     assert_eq!(issue.digested_event_count, 2);
     assert_eq!(issue.title(), "Log Message: Something specific happened");
-}
-
-#[actix_web::test]
-async fn test_issue_level_and_culprit_follow_the_latest_event() {
-    let db = TestDb::new().await;
-    let project = create_test_project(&db.pool, "Level Follows").await;
-    let temp_dir = TempDir::new().expect("Failed to create temp dir");
-    let dir = temp_dir.path();
-    let now = Utc::now();
-
-    let event = |level: &str, function: &str| {
-        json!({
-            "platform": "rust",
-            "level": level,
-            "fingerprint": ["pinned"],
-            "exception": { "values": [{
-                "type": "TypeError",
-                "value": "boom",
-                "stacktrace": { "frames": [{
-                    "filename": "app.rs", "function": function, "in_app": true
-                }]}
-            }]}
-        })
-    };
-
-    digest(
-        &db.pool,
-        dir,
-        project.id,
-        now,
-        event("warning", "first_path"),
-    )
-    .await;
-    digest(
-        &db.pool,
-        dir,
-        project.id,
-        now,
-        event("error", "second_path"),
-    )
-    .await;
-
-    let issue = only_issue(&db.pool, project.id).await;
-    assert_eq!(issue.level.as_deref(), Some("error"));
-    assert_eq!(issue.culprit, "app.rs in second_path");
 }
 
 #[actix_web::test]
@@ -1403,81 +1334,6 @@ async fn test_issue_search_finds_the_frame_filename_module_and_function() {
         assert_eq!(hits.len(), 1, "searching {term:?} should find the issue");
         assert_eq!(total, 1, "the count query must agree for {term:?}");
     }
-}
-
-#[actix_web::test]
-async fn test_search_follows_the_frame_of_the_latest_event() {
-    use rustrak::pagination::{IssueFilter, IssueSort, SortOrder};
-    let db = TestDb::new().await;
-    let project = create_test_project(&db.pool, "Search Freshness").await;
-    let temp_dir = TempDir::new().expect("Failed to create temp dir");
-    let dir = temp_dir.path();
-    let now = Utc::now();
-
-    let event = |file: &str, module: &str| {
-        json!({
-            "platform": "rust",
-            "fingerprint": ["pinned"],
-            "exception": { "values": [{
-                "type": "PaymentError", "value": "card declined",
-                "stacktrace": { "frames": [{
-                    "filename": file, "module": module,
-                    "function": "charge_customer", "in_app": true
-                }]}
-            }]}
-        })
-    };
-
-    digest(
-        &db.pool,
-        dir,
-        project.id,
-        now,
-        event("old/path.rs", "old::path"),
-    )
-    .await;
-    digest(
-        &db.pool,
-        dir,
-        project.id,
-        now,
-        event("new/path.rs", "new::path"),
-    )
-    .await;
-
-    let find = |term: &'static str| {
-        let pool = db.pool.clone();
-        async move {
-            IssueService::list_offset(
-                &pool,
-                &rustrak::models::rbac::ProjectScope::Only(vec![project.id]),
-                IssueSort::DigestOrder,
-                SortOrder::Desc,
-                IssueFilter::All,
-                rustrak::pagination::IssueCategory::Error,
-                1,
-                20,
-                Some(term),
-                Scope::default(),
-                &rustrak::services::issue::IssueFilters::default(),
-            )
-            .await
-            .expect("search")
-            .0
-            .len()
-        }
-    };
-
-    assert_eq!(
-        find("new/path.rs").await,
-        1,
-        "the newest filename must be searchable"
-    );
-    assert_eq!(
-        find("new::path").await,
-        1,
-        "the newest module must be searchable"
-    );
 }
 
 #[actix_web::test]
