@@ -1,0 +1,6 @@
+{
+  "dockerfile": "deploy/check/Dockerfile",
+  "port": 8080,
+  "ready": "/health",
+  "freshSecrets": ["SESSION_SECRET_KEY"]
+}
