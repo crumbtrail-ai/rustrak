@@ -56,8 +56,8 @@ impl ScheduledJob for MonitorSweepJob {
     }
 }
 
-/// Uptime monitors: requests every URL whose check is due, once a minute,
-/// the shortest interval Sentry allows.
+/// Uptime monitors: requests every URL whose check is due, every five
+/// minutes.
 pub struct UptimeCheckJob {
     processors: Arc<Processors>,
 }
@@ -79,7 +79,7 @@ impl ScheduledJob for UptimeCheckJob {
     fn schedule(&self, _settings: &Value) -> Option<(Schedule, Tz)> {
         Some((
             Schedule::Interval {
-                value: 1,
+                value: 5,
                 unit: IntervalUnit::Minute,
             },
             Tz::UTC,
