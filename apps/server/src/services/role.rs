@@ -11,6 +11,12 @@ use crate::plugins::host::PluginHost;
 
 pub struct RoleService;
 
+/// Resolved access by user id, and when it was read.
+static ACCESS: std::sync::LazyLock<
+    std::sync::Mutex<HashMap<i32, (std::time::Instant, Access)>>,
+> = std::sync::LazyLock::new(Default::default);
+const ACCESS_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// The refusal of handing out access the caller does not hold.
 pub fn beyond_your_own() -> AppError {
     AppError::Forbidden("You cannot grant permissions you do not hold".to_string())
@@ -567,6 +573,11 @@ impl RoleService {
                 grants: Grants::all(),
             }]));
         }
+        if let Some((read, access)) = ACCESS.lock().ok().and_then(|m| m.get(&user_id).cloned())
+            && read.elapsed() < ACCESS_TTL
+        {
+            return Ok(access);
+        }
         let rows: Vec<(Option<i32>, String, String)> = sqlx::query_as(
             r#"
             SELECT a.project_id, p.resource, p.action
@@ -578,7 +589,7 @@ impl RoleService {
         .bind(user_id)
         .fetch_all(pool)
         .await?;
-        Ok(Access::new(
+        let access = Access::new(
             rows.into_iter()
                 .filter_map(|(project_id, r, a)| Some((project_id, parse_row(&r, &a)?)))
                 .map(|(project_id, row)| match row {
@@ -594,7 +605,11 @@ impl RoleService {
                     },
                 })
                 .collect(),
-        ))
+        );
+        if let Ok(mut known) = ACCESS.lock() {
+            known.insert(user_id, (std::time::Instant::now(), access.clone()));
+        }
+        Ok(access)
     }
 
     /// Everyone holding a role of the list that reaches this project, by email.
