@@ -1007,7 +1007,7 @@ impl SpanService {
             .bind(trace.errors)
             .fetch_one(pool)
             .await?;
-        let order_by = format!("{} {}", trace.sort.column(), trace.order);
+        let order_by = crate::pagination::ranked(trace.sort.column());
 
         // total_tokens excludes operation_type='agent' rows: an 'agent' span
         // represents orchestration, not token consumption — its own

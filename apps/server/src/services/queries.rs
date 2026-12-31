@@ -132,10 +132,9 @@ fn list_sql(filter: &QueriesFilter) -> String {
     format!(
         "SELECT g.query_group, q.shape, g.cnt, g.total, g.avg, g.slowest, \
                 COUNT(*) OVER () AS groups, SUM(g.total) OVER () AS time \
-         {} ORDER BY {} {}, g.query_group ASC LIMIT $6 OFFSET $7",
+         {} ORDER BY {}, g.query_group ASC LIMIT $6 OFFSET $7",
         grouped_sql(filter),
-        filter.sort.column(),
-        filter.order
+        crate::pagination::ranked(filter.sort.column())
     )
 }
 

@@ -221,6 +221,11 @@ impl SortOrder {
     }
 }
 
+/// The ORDER BY of a list ranked by one figure, the largest first.
+pub fn ranked(column: &str) -> String {
+    format!("{column} DESC")
+}
+
 impl std::fmt::Display for SortOrder {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.as_str())
