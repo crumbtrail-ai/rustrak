@@ -228,7 +228,7 @@ mod tests {
         let mut map = serde_json::Map::new();
         for i in 0..10 {
             let mut inner = serde_json::Map::new();
-            inner.insert("v".to_string(), json!("x".repeat(20)));
+            inner.insert("v".to_owned(), json!("x".repeat(20)));
             map.insert(format!("e{i}"), serde_json::Value::Object(inner));
         }
         let mut value = serde_json::Value::Object(map);

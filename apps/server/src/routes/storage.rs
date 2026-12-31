@@ -410,7 +410,7 @@ pub async fn run_retention(
     let settings = retention_response(pool.get_ref(), &job).await?.settings;
     if !settings.deletes_anything() {
         return Err(AppError::Validation(
-            "Everything is kept forever: there is nothing to clean up".to_string(),
+            "Everything is kept forever: there is nothing to clean up".to_owned(),
         ));
     }
     let (status, handle) = job.start_retention(
@@ -523,7 +523,7 @@ async fn retention_response(pool: &DbPool, job: &CleanupJob) -> AppResult<Retent
             error: match finished {
                 Some(_) => state.last_error.clone(),
                 None if running => None,
-                None => Some("Interrupted by a server restart".to_string()),
+                None => Some("Interrupted by a server restart".to_owned()),
             },
         }
     });

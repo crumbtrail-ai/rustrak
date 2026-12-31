@@ -281,7 +281,7 @@ impl SentryIssue {
             title: issue.title(),
             culprit: issue.culprit.clone(),
             logger: Some(issue.logger.clone()).filter(|l| !l.is_empty()),
-            level: issue.level.clone().unwrap_or_else(|| "error".to_string()),
+            level: issue.level.clone().unwrap_or_else(|| "error".to_owned()),
             status: issue.status.clone(),
             status_details: serde_json::from_str(&issue.status_details)
                 .unwrap_or_else(|_| serde_json::json!({})),
@@ -461,7 +461,7 @@ impl Page {
                 start: 0,
             });
         };
-        let invalid = || AppError::Validation("Invalid cursor parameter.".to_string());
+        let invalid = || AppError::Validation("Invalid cursor parameter.".to_owned());
         let bits: Vec<&str> = raw.split(':').collect();
         let [value, offset, is_prev] = bits[..] else {
             return Err(invalid());
@@ -618,7 +618,7 @@ async fn issue_list(
     let limit = match query.limit.as_deref() {
         Some(raw) => raw
             .parse::<i64>()
-            .map_err(|_| AppError::Validation("invalid limit".to_string()))?,
+            .map_err(|_| AppError::Validation("invalid limit".to_owned()))?,
         None => MAX_PER_PAGE,
     }
     .clamp(1, MAX_PER_PAGE);
@@ -723,11 +723,11 @@ async fn issue_details(
     let daily = IssueService::event_series(pool, &ids, 30, 86_400, None).await?;
     item.stats = Some(HashMap::from([
         (
-            "24h".to_string(),
+            "24h".to_owned(),
             hourly.into_values().next().unwrap_or_default(),
         ),
         (
-            "30d".to_string(),
+            "30d".to_owned(),
             daily.into_values().next().unwrap_or_default(),
         ),
     ]));
@@ -1052,7 +1052,7 @@ pub async fn latest_event(
             .await?;
     let summary = latest
         .first()
-        .ok_or_else(|| AppError::NotFound("No events found for group".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("No events found for group".to_owned()))?;
     let event = EventService::get_by_id(pool.get_ref(), summary.id).await?;
     let group = SentryIssue::new(&issue, &project, 0);
     Ok(HttpResponse::Ok().json(SentryEvent::new(&event, &group)))
@@ -1115,7 +1115,7 @@ pub async fn update_issue(
         // "muted" is Sentry's legacy name for "ignored" (`STATUS_UPDATE_CHOICES`).
         status: status.map(|s| {
             if s == "muted" {
-                "ignored".to_string()
+                "ignored".to_owned()
             } else {
                 s
             }
@@ -1307,7 +1307,7 @@ pub async fn submit_user_feedback(
         // Sentry's `DSNAuthentication`: the DSN's public key must be this
         // project's.
         (Some(dsn), _) if dsn_public_key(dsn) != Some(project.sentry_key) => {
-            return Err(AppError::Unauthorized("invalid DSN".to_string()));
+            return Err(AppError::Unauthorized("invalid DSN".to_owned()));
         }
         (_, Some(actor)) => actor.require(Resource::Issues, Action::Update, Some(project.id))?,
         _ => {}

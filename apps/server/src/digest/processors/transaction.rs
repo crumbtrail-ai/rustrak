@@ -40,7 +40,7 @@ impl TransactionProcessor {
         // Relay drops a transaction from before 1970, and removes such spans.
         if is_stale(&data, "timestamp") || is_stale(&data, "start_timestamp") {
             return Err(AppError::Validation(
-                "transaction timestamp is before 1970".to_string(),
+                "transaction timestamp is before 1970".to_owned(),
             ));
         }
         if let Some(spans) = data.get_mut("spans").and_then(|s| s.as_array_mut()) {
@@ -195,7 +195,7 @@ impl TransactionProcessor {
                 .get_mut("contexts")
                 .and_then(|contexts| contexts.get_mut("trace"));
             let trace_context = trace_context.ok_or_else(|| {
-                AppError::Validation("transaction trace context is missing".to_string())
+                AppError::Validation("transaction trace context is missing".to_owned())
             })?;
             let gen_ai = match trace_context.as_object_mut() {
                 Some(trace) => {
@@ -386,7 +386,7 @@ fn default_op(span: &mut serde_json::Value) {
     if let Some(span) = span.as_object_mut()
         && !span.get("op").is_some_and(|op| op.is_string())
     {
-        span.insert("op".to_string(), "default".into());
+        span.insert("op".to_owned(), "default".into());
     }
 }
 

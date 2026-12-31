@@ -229,8 +229,8 @@ fn coerce_fingerprint_element(part: &Value) -> Option<String> {
     match part {
         Value::String(s) => Some(s.clone()),
         // True/False (capitalized) for legacy python compatibility.
-        Value::Bool(true) => Some("True".to_string()),
-        Value::Bool(false) => Some("False".to_string()),
+        Value::Bool(true) => Some("True".to_owned()),
+        Value::Bool(false) => Some("False".to_owned()),
         Value::Number(n) => {
             if let Some(i) = n.as_i64() {
                 Some(i.to_string())
@@ -293,11 +293,11 @@ fn raw_type_and_value(event_data: &Value, preference: MessagePreference) -> (Str
 
     // Try to extract from logentry/message
     if let Some(message) = get_log_message(event_data, preference) {
-        return ("Log Message".to_string(), message);
+        return ("Log Message".to_owned(), message);
     }
 
     // Fallback
-    ("Unknown".to_string(), String::new())
+    ("Unknown".to_owned(), String::new())
 }
 
 /// Gets the exception that should drive the type and value: the one Sentry
@@ -690,7 +690,7 @@ fn get_transaction(event_data: &Value) -> String {
         .get("transaction")
         .and_then(|t| t.as_str())
         .map(|s| clamp(s, 200))
-        .unwrap_or_else(|| "<no transaction>".to_string())
+        .unwrap_or_else(|| "<no transaction>".to_owned())
 }
 
 /// Generates the error title

@@ -242,7 +242,7 @@ impl AlertService {
             if let sqlx::Error::Database(ref db_err) = e
                 && db_err.is_unique_violation()
             {
-                return AppError::Conflict("Integration name already exists".to_string())
+                return AppError::Conflict("Integration name already exists".to_owned())
                     .with_field("name", FieldErrorCode::AlreadyExists);
             }
             AppError::Database(e)
@@ -321,7 +321,7 @@ impl AlertService {
         let rule = Self::get_rule(pool, rule_id).await?;
         if rule.project_id != project_id {
             return Err(AppError::NotFound(
-                "Alert rule not found in this project".to_string(),
+                "Alert rule not found in this project".to_owned(),
             ));
         }
         Ok(rule)
@@ -913,7 +913,7 @@ impl AlertService {
                     id.simple()
                 ),
             }),
-            actor: "Rustrak".to_string(),
+            actor: "Rustrak".to_owned(),
         };
 
         log::info!(

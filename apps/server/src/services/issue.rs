@@ -412,8 +412,8 @@ impl IssueService {
                 let n = binds.len();
                 format!(
                     r#"AND (
-                LOWER(calculated_type) LIKE ${n} ESCAPE '\'
-                OR LOWER(calculated_value) LIKE ${n} ESCAPE '\'
+                calculated_type LIKE ${n} ESCAPE '\'
+                OR calculated_value LIKE ${n} ESCAPE '\'
                 OR LOWER("transaction") LIKE ${n} ESCAPE '\'
                 OR LOWER(culprit) LIKE ${n} ESCAPE '\'
                 OR LOWER(last_frame_filename) LIKE ${n} ESCAPE '\'

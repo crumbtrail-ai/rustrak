@@ -47,7 +47,7 @@ pub async fn list_tokens(pool: web::Data<DbPool>, actor: ApiActor) -> AppResult<
         require_scope(&actor, Action::Read)?;
         let uid = actor
             .user_id()
-            .ok_or_else(|| AppError::Unauthorized("Not authenticated".to_string()))?;
+            .ok_or_else(|| AppError::Unauthorized("Not authenticated".to_owned()))?;
         AuthTokenService::list_for_user(pool.get_ref(), uid).await?
     };
     let responses: Vec<_> = tokens.iter().map(|t| t.to_response()).collect();
@@ -111,7 +111,7 @@ pub async fn create_token(
             && *body.expires_at.get_or_insert(limit) > limit
         {
             return Err(AppError::Validation(
-                "expires_at cannot be later than the creating token's".to_string(),
+                "expires_at cannot be later than the creating token's".to_owned(),
             )
             .with_field("expires_at", crate::error::FieldErrorCode::Invalid));
         }
@@ -130,7 +130,7 @@ pub async fn create_token(
     }
     if body.expires_at.is_some_and(|at| at <= chrono::Utc::now()) {
         return Err(
-            AppError::Validation("expires_at must be in the future".to_string())
+            AppError::Validation("expires_at must be in the future".to_owned())
                 .with_field("expires_at", crate::error::FieldErrorCode::Invalid),
         );
     }
@@ -169,7 +169,7 @@ pub async fn delete_token(
         let token = AuthTokenService::get_by_id(pool.get_ref(), id).await?;
         if token.user_id != actor.user_id() {
             return Err(AppError::Forbidden(
-                "You can only revoke your own tokens".to_string(),
+                "You can only revoke your own tokens".to_owned(),
             ));
         }
     }
@@ -212,7 +212,7 @@ pub async fn get_token(
         && token.user_id != actor.user_id()
     {
         return Err(AppError::Forbidden(
-            "You can only view your own tokens".to_string(),
+            "You can only view your own tokens".to_owned(),
         ));
     }
 

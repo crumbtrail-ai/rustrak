@@ -228,11 +228,11 @@ pub async fn get_invitation(
 ) -> AppResult<impl Responder> {
     let invitation = InvitationService::get(pool.get_ref(), &path.into_inner())
         .await?
-        .ok_or_else(|| AppError::NotFound("Invitation not found".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("Invitation not found".to_owned()))?;
 
     if !invitation.is_acceptable(Utc::now()) {
         return Err(AppError::Validation(
-            "Invitation is expired or already used".to_string(),
+            "Invitation is expired or already used".to_owned(),
         ));
     }
 
@@ -293,7 +293,7 @@ pub async fn login(
     // Password first: only someone who knows it learns the account is disabled.
     let user = match (found, matches?) {
         (Some(user), true) => user,
-        _ => return Err(AppError::Unauthorized("Invalid credentials".to_string())),
+        _ => return Err(AppError::Unauthorized("Invalid credentials".to_owned())),
     };
     user.ensure_active()?;
 
@@ -306,7 +306,7 @@ pub async fn login(
         && UsersService::primary_user_id(pool.get_ref()).await? != Some(user.id)
     {
         return Err(AppError::Forbidden(
-            "Password login is disabled; sign in through SSO".to_string(),
+            "Password login is disabled; sign in through SSO".to_owned(),
         ));
     }
 
@@ -370,7 +370,7 @@ pub async fn sso_config(oidc: web::Data<OidcState>) -> impl Responder {
 pub async fn sso_start(oidc: web::Data<OidcState>, session: Session) -> AppResult<impl Responder> {
     let service = oidc
         .service()
-        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_owned()))?;
     let authorization = service.authorization_url()?;
 
     // A login attempt starts signed out: a renewal still in flight when the
@@ -407,10 +407,10 @@ async fn handle_sso_callback(
     let returned_state = query
         .state
         .as_deref()
-        .ok_or_else(|| AppError::Unauthorized("SSO callback is missing state".to_string()))?;
+        .ok_or_else(|| AppError::Unauthorized("SSO callback is missing state".to_owned()))?;
     if returned_state != expected_state {
         return Err(AppError::Unauthorized(
-            "SSO callback state did not match".to_string(),
+            "SSO callback state did not match".to_owned(),
         ));
     }
     if let Some(provider_error) = &query.error {
@@ -419,18 +419,18 @@ async fn handle_sso_callback(
         // extra lines in the log stream. `{:?}` escapes them.
         log::warn!("OIDC provider returned an authorization error: {provider_error:?}");
         return Err(AppError::Unauthorized(
-            "SSO authorization was denied".to_string(),
+            "SSO authorization was denied".to_owned(),
         ));
     }
     let code = query
         .code
         .clone()
-        .ok_or_else(|| AppError::Unauthorized("SSO callback is missing a code".to_string()))?;
+        .ok_or_else(|| AppError::Unauthorized("SSO callback is missing a code".to_owned()))?;
 
     let (identity, trusted_mfa) = service.exchange_code(code, pkce_verifier, nonce).await?;
     if !crate::protocol::is_valid_email(&identity.email) {
         return Err(AppError::Forbidden(
-            "SSO provider returned an invalid email address".to_string(),
+            "SSO provider returned an invalid email address".to_owned(),
         ));
     }
     // Bounded by OIDC_ADMIN_GROUPS, so the cookie cannot grow with whatever
@@ -488,7 +488,7 @@ pub async fn sso_callback(
 ) -> AppResult<HttpResponse> {
     let service = oidc
         .service()
-        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_owned()))?;
 
     let wants_html = req
         .headers()
@@ -558,7 +558,7 @@ fn pending_link(session: &Session) -> AppResult<PendingLink> {
         .get::<PendingLink>(OIDC_PENDING_LINK_KEY)
         .ok()
         .flatten()
-        .ok_or_else(|| AppError::NotFound("No SSO account link is pending".to_string()))
+        .ok_or_else(|| AppError::NotFound("No SSO account link is pending".to_owned()))
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(
@@ -576,7 +576,7 @@ fn pending_link(session: &Session) -> AppResult<PendingLink> {
 pub async fn sso_link(oidc: web::Data<OidcState>, session: Session) -> AppResult<HttpResponse> {
     let service = oidc
         .service()
-        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_owned()))?;
     let pending = pending_link(&session)?;
     Ok(HttpResponse::Ok().json(SsoLinkResponse {
         email: pending.email,
@@ -613,7 +613,7 @@ pub async fn confirm_sso_link(
 ) -> AppResult<HttpResponse> {
     let service = oidc
         .service()
-        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("SSO is not configured or unreachable".to_owned()))?;
     let pending = pending_link(&session)?;
     if let Some(answer) = super::two_factor::second_factor_for_link(
         pool.get_ref(),
@@ -665,7 +665,7 @@ fn take_session_value(session: &Session, key: &str) -> AppResult<String> {
         .get::<String>(key)
         .map_err(|e| AppError::Internal(format!("Failed to read SSO session: {e}")))?;
     session.remove(key);
-    value.ok_or_else(|| AppError::Unauthorized("SSO session expired; please try again".to_string()))
+    value.ok_or_else(|| AppError::Unauthorized("SSO session expired; please try again".to_owned()))
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(
@@ -781,13 +781,13 @@ pub async fn update_current_user(
     if let Some(Some(language)) = body.language.as_ref()
         && !is_language_tag(language)
     {
-        return Err(AppError::Validation("Invalid language tag".to_string())
+        return Err(AppError::Validation("Invalid language tag".to_owned())
             .with_field("language", FieldErrorCode::Invalid));
     }
     if let Some(Some(timezone)) = body.timezone.as_ref()
         && !is_time_zone_name(timezone)
     {
-        return Err(AppError::Validation("Invalid timezone name".to_string())
+        return Err(AppError::Validation("Invalid timezone name".to_owned())
             .with_field("timezone", FieldErrorCode::Invalid));
     }
 
@@ -802,7 +802,7 @@ pub async fn update_current_user(
 
     let updated = UsersService::get_by_id(pool.get_ref(), user.0.id)
         .await?
-        .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("User not found".to_owned()))?;
 
     Ok(HttpResponse::Ok().json(UserResponse::from(updated)))
 }

@@ -38,7 +38,7 @@ impl WebVitalsQuery {
             .is_some_and(|d| !matches!(d, "mobile" | "desktop"))
         {
             return Err(AppError::Validation(
-                "device must be mobile or desktop".to_string(),
+                "device must be mobile or desktop".to_owned(),
             ));
         }
         Ok(WebVitalsFilter {

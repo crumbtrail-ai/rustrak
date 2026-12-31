@@ -69,7 +69,7 @@ pub async fn ingest_otlp_traces(
     let Some(format) = otlp::Format::of(&req) else {
         return otlp::Format::Json.refused(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            "Content-Type must be application/x-protobuf or application/json".to_string(),
+            "Content-Type must be application/x-protobuf or application/json".to_owned(),
         );
     };
     let answer = async {

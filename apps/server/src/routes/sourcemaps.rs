@@ -83,10 +83,10 @@ pub async fn org_details(path: web::Path<String>) -> AppResult<HttpResponse> {
     Ok(HttpResponse::Ok().json(OrgDetails {
         name: org_slug.clone(),
         slug: org_slug,
-        id: "1".to_string(),
+        id: "1".to_owned(),
         features: vec![
-            "artifact-bundles".to_string(),
-            "artifact-bundles-v2".to_string(),
+            "artifact-bundles".to_owned(),
+            "artifact-bundles-v2".to_owned(),
         ],
     }))
 }
@@ -122,7 +122,7 @@ pub async fn chunk_upload_capability(
         chunk_size,
         chunks_per_request: 64,
         max_request_size: chunk_size * 64,
-        hash_algorithm: "sha1".to_string(),
+        hash_algorithm: "sha1".to_owned(),
         accept: [
             "release_files",
             "sources",
@@ -172,7 +172,7 @@ pub async fn chunk_upload(
         .can_somewhere(Resource::SourceMaps, Action::Create)
     {
         return Err(AppError::Forbidden(
-            "Missing permission source-maps:create".to_string(),
+            "Missing permission source-maps:create".to_owned(),
         ));
     }
 
@@ -235,7 +235,7 @@ pub async fn chunk_upload(
 
     if parts.is_empty() {
         return Err(AppError::Validation(
-            "no valid file parts found in multipart request".to_string(),
+            "no valid file parts found in multipart request".to_owned(),
         ));
     }
 
@@ -674,7 +674,7 @@ mod tests {
     async fn test_assemble_error_state_returns_200_with_missing_chunks() {
         let resp = HttpResponse::Ok().json(job_response(
             "error",
-            Some("zip extraction failed".to_string()),
+            Some("zip extraction failed".to_owned()),
         ));
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
         let body = to_bytes(resp.into_body()).await.unwrap();

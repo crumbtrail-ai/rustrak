@@ -720,7 +720,7 @@ mod tests {
         let file = "/docs/\\#notes.md @team # who\n#comment @nobody\n";
         assert_eq!(
             parse_codeowners(file),
-            vec![("/docs/#notes.md".to_string(), vec!["@team".to_string()])]
+            vec![("/docs/#notes.md".to_owned(), vec!["@team".to_owned()])]
         );
         assert_eq!(codeowners_for(file, "docs/#notes.md"), vec!["@team"]);
     }

@@ -35,7 +35,7 @@ pub fn validate_routing_override(
     // Stored and returned as-is, and the spec promises an object.
     if !routing.is_object() {
         return Err(AppError::Validation(
-            "routing_override must be a JSON object".to_string(),
+            "routing_override must be a JSON object".to_owned(),
         ));
     }
     match provider_type {
@@ -70,7 +70,7 @@ pub fn validate_routing_override(
             })?;
             if r.recipients.is_empty() {
                 return Err(AppError::Validation(
-                    "Email routing_override must include at least one recipient".to_string(),
+                    "Email routing_override must include at least one recipient".to_owned(),
                 ));
             }
             for addr in &r.recipients {
@@ -91,7 +91,7 @@ pub fn validate_routing_override(
                 })?;
             if cred_url.is_none() && r.url.is_none() {
                 return Err(AppError::Validation(
-                    "Webhook requires a URL in credentials or routing_override".to_string(),
+                    "Webhook requires a URL in credentials or routing_override".to_owned(),
                 ));
             }
             if let Some(url) = &r.url
@@ -127,7 +127,7 @@ fn channel_to_safe_json(channel: &AlertIntegration) -> AlertIntegration {
 /// Replaces every string in `value`, however deep, keeping its shape.
 fn mask_strings(value: &mut serde_json::Value) {
     match value {
-        serde_json::Value::String(s) => *s = "****".to_string(),
+        serde_json::Value::String(s) => *s = "****".to_owned(),
         serde_json::Value::Array(items) => items.iter_mut().for_each(mask_strings),
         serde_json::Value::Object(fields) => fields.values_mut().for_each(mask_strings),
         _ => {}
@@ -410,28 +410,28 @@ pub async fn test_channel(
 
     let test_payload = AlertPayload {
         alert_id: format!("test-{}", Utc::now().timestamp_millis()),
-        alert_type: "test".to_string(),
+        alert_type: "test".to_owned(),
         triggered_at: Utc::now(),
         project: ProjectInfo {
             id: 0,
-            name: "Test Project".to_string(),
-            slug: "test-project".to_string(),
+            name: "Test Project".to_owned(),
+            slug: "test-project".to_owned(),
         },
         issue: IssueInfo {
-            id: "00000000-0000-0000-0000-000000000000".to_string(),
-            short_id: "TEST-1".to_string(),
-            title: "This is a test alert from Rustrak".to_string(),
-            level: Some("info".to_string()),
+            id: "00000000-0000-0000-0000-000000000000".to_owned(),
+            short_id: "TEST-1".to_owned(),
+            title: "This is a test alert from Rustrak".to_owned(),
+            level: Some("info".to_owned()),
             first_seen: Utc::now(),
             last_seen: Utc::now(),
             event_count: 1,
         },
-        issue_url: "https://example.com/test".to_string(),
+        issue_url: "https://example.com/test".to_owned(),
         event: crate::models::EventInfo {
-            id: "00000000000000000000000000000000".to_string(),
-            url: "https://example.com/events/test".to_string(),
+            id: "00000000000000000000000000000000".to_owned(),
+            url: "https://example.com/events/test".to_owned(),
         },
-        actor: "Rustrak Test".to_string(),
+        actor: "Rustrak Test".to_owned(),
     };
 
     let result = create_dispatcher(channel.provider_type, &config.smtp)
@@ -443,11 +443,11 @@ pub async fn test_channel(
     // reader testing an integration needs to see what came back: a group bot
     // that refused the message answered 200 and said why in here.
     let message = if result.success {
-        "Test notification sent successfully".to_string()
+        "Test notification sent successfully".to_owned()
     } else {
         result
             .error_message
-            .unwrap_or_else(|| "Unknown error".to_string())
+            .unwrap_or_else(|| "Unknown error".to_owned())
     };
     Ok(HttpResponse::Ok().json(TestChannelResponse {
         success: result.success,

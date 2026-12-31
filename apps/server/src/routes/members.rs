@@ -31,7 +31,7 @@ pub struct SetProjectMember {
 fn not_yourself(actor: &ApiActor, user_id: i32) -> AppResult<()> {
     if actor.user_id() == Some(user_id) {
         return Err(AppError::Forbidden(
-            "You cannot change your own project roles".to_string(),
+            "You cannot change your own project roles".to_owned(),
         ));
     }
     Ok(())

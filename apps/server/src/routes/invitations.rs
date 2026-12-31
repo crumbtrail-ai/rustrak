@@ -88,7 +88,7 @@ pub async fn create_invitation(
     // An invitation hands out access: never beyond the inviter's own.
     if UserRole::from_db(&input.role) == UserRole::Admin && !actor.is_owner() {
         return Err(AppError::Forbidden(
-            "Only an owner can invite an owner".to_string(),
+            "Only an owner can invite an owner".to_owned(),
         ));
     }
     if let Some(role_id) = input.role_id {
@@ -179,16 +179,16 @@ pub async fn resend_invitation(
     let inviter = actor.require_user()?;
     let mut invitation = InvitationService::get_by_id(pool.get_ref(), &path.into_inner())
         .await?
-        .ok_or_else(|| AppError::NotFound("Invitation not found".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("Invitation not found".to_owned()))?;
     let roles = RoleService::list_all(pool.get_ref()).await?;
     if !may_hold_token(&actor, &roles, &invitation) {
         return Err(AppError::Forbidden(
-            "You cannot resend an invitation you could not create".to_string(),
+            "You cannot resend an invitation you could not create".to_owned(),
         ));
     }
     if !invitation.is_acceptable(Utc::now()) {
         return Err(AppError::Validation(
-            "Invitation is expired or already used".to_string(),
+            "Invitation is expired or already used".to_owned(),
         ));
     }
     let mailer = InvitationMailer::resolve(pool.get_ref(), &config)

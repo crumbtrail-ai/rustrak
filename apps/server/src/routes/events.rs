@@ -259,7 +259,7 @@ pub async fn download_attachment(
     let mut parameters = vec![DispositionParam::Filename(filename.clone())];
     if filename != info.filename {
         parameters.push(DispositionParam::FilenameExt(ExtendedValue {
-            charset: Charset::Ext("UTF-8".to_string()),
+            charset: Charset::Ext("UTF-8".to_owned()),
             language_tag: None,
             value: info.filename.into_bytes(),
         }));

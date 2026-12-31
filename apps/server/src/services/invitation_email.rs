@@ -185,17 +185,17 @@ mod tests {
             tls: None,
             username: None,
             password: None,
-            from_address: "invites@example.com".to_string(),
+            from_address: "invites@example.com".to_owned(),
         }
     }
 
     fn invitation() -> Invitation {
         Invitation {
-            id: "i".to_string(),
-            token: "tok123".to_string(),
-            email: "invitee@example.com".to_string(),
-            role: "member".to_string(),
-            status: "pending".to_string(),
+            id: "i".to_owned(),
+            token: "tok123".to_owned(),
+            email: "invitee@example.com".to_owned(),
+            role: "member".to_owned(),
+            status: "pending".to_owned(),
             expires_at: Utc::now() + chrono::Duration::hours(48),
             invited_by: Some(1),
             created_at: Utc::now(),

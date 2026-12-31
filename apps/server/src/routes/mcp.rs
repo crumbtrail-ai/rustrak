@@ -163,7 +163,7 @@ pub async fn serve(
     config: web::Data<Config>,
 ) -> AppResult<HttpResponse> {
     if !is_enabled(pool.get_ref()).await? {
-        return Err(AppError::NotFound("Not found".to_string()));
+        return Err(AppError::NotFound("Not found".to_owned()));
     }
     let base = oauth::issuer(&config);
     let resources = oauth::accepted_resources(&config);
@@ -175,7 +175,7 @@ pub async fn serve(
                 "Bearer resource_metadata=\"{}\"",
                 oauth::resource_metadata_url(base)
             ),
-            None => "Bearer".to_string(),
+            None => "Bearer".to_owned(),
         };
         return Ok(HttpResponse::Unauthorized()
             .insert_header((WWW_AUTHENTICATE, challenge))
