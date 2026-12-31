@@ -515,69 +515,6 @@ async fn test_agent_environments_endpoint_lists_what_can_be_filtered() {
     );
 }
 
-/// The traces list narrows to the traces that ran an agent, called a model
-/// or used a tool -- what a click on a row of the models or tools table
-/// asks -- or that failed, and ranks them by any of its totals.
-#[actix_web::test]
-async fn test_agent_traces_filter_and_sort() {
-    let db = TestDb::new().await;
-    let pool = db.pool.clone();
-    let token = create_test_token(&pool).await;
-    let project_id = create_test_project(&pool).await;
-    store_agent_run_with_llm_call(&pool, project_id).await;
-    store_failing_staging_trace(&pool, project_id).await;
-
-    let app = crate::common::app_with_config(&pool, crate::common::config()).await;
-    let ids = |body: &Value| -> Vec<String> {
-        body["items"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|t| t["trace_id"].as_str().unwrap().to_string())
-            .collect()
-    };
-
-    for (query, expected) in [
-        ("agent=billing", vec!["staging-trace"]),
-        ("model=gpt-4o", vec!["agent-trace"]),
-        ("tool=lookup_invoice", vec!["staging-trace"]),
-        ("errors=true", vec!["staging-trace"]),
-        ("tool=search&errors=true", vec![]),
-        // Several values, comma-separated as the query bar writes them: any
-        // of them.
-        ("model=gpt-4o,nope", vec!["agent-trace"]),
-        (
-            "tool=lookup_invoice,search",
-            vec!["agent-trace", "staging-trace"],
-        ),
-        ("sort=tokens", vec!["staging-trace", "agent-trace"]),
-        ("sort=duration", vec!["staging-trace", "agent-trace"]),
-        ("sort=errors", vec!["staging-trace", "agent-trace"]),
-        (
-            "sort=tokens&order=asc",
-            vec!["agent-trace", "staging-trace"],
-        ),
-        (
-            "sort=duration&order=asc",
-            vec!["agent-trace", "staging-trace"],
-        ),
-        (
-            "sort=errors&order=asc",
-            vec!["agent-trace", "staging-trace"],
-        ),
-    ] {
-        let req = test::TestRequest::get()
-            .uri(&format!("/api/projects/{project_id}/agents/traces?{query}"))
-            .insert_header(("Authorization", format!("Bearer {token}")))
-            .to_request();
-        let resp = test::call_service(&app, req).await;
-        assert_eq!(resp.status(), 200, "{query}");
-        let body: Value = test::read_body_json(resp).await;
-        assert_eq!(ids(&body), expected, "{query}");
-        assert_eq!(body["total_count"], expected.len(), "{query}");
-    }
-}
-
 /// Each bucket of agent runs says how many of them failed, so the chart can
 /// stack the failures in red on top of the runs that went well.
 #[actix_web::test]

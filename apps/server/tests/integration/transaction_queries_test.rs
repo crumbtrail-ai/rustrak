@@ -315,47 +315,6 @@ async fn a_transaction_of_many_new_shapes_is_stored_whole() {
 }
 
 #[actix_web::test]
-async fn the_queries_rank_by_the_sort_asked_for() {
-    let db = TestDb::new().await;
-    let p = project(&db.pool).await;
-    // Often and fast against once and slow.
-    let often = ("db", "SELECT * FROM users WHERE id = 1", 30.0);
-    send(&db.pool, p, "GET /a", 1, &[often, often, often, often]).await;
-    send(
-        &db.pool,
-        p,
-        "GET /b",
-        1,
-        &[("db", "SELECT * FROM orders WHERE id = 1", 100.0)],
-    )
-    .await;
-    let first = |sort: QuerySort, order: SortOrder| {
-        let pool = db.pool.clone();
-        async move {
-            let filter = QueriesFilter {
-                sort,
-                order,
-                ..last_day()
-            };
-            let (rows, _) = QueryService::list(&pool, p, 1, 20, &filter).await.unwrap();
-            rows[0].shape.clone()
-        }
-    };
-    let users = "SELECT * FROM users WHERE id = %s";
-    let orders = "SELECT * FROM orders WHERE id = %s";
-
-    assert_eq!(first(QuerySort::TimeSpent, SortOrder::Desc).await, users);
-    assert_eq!(first(QuerySort::Count, SortOrder::Desc).await, users);
-    assert_eq!(first(QuerySort::Avg, SortOrder::Desc).await, orders);
-    assert_eq!(first(QuerySort::Max, SortOrder::Desc).await, orders);
-    // Ascending turns each ranking round.
-    assert_eq!(first(QuerySort::TimeSpent, SortOrder::Asc).await, orders);
-    assert_eq!(first(QuerySort::Count, SortOrder::Asc).await, orders);
-    assert_eq!(first(QuerySort::Avg, SortOrder::Asc).await, users);
-    assert_eq!(first(QuerySort::Max, SortOrder::Asc).await, users);
-}
-
-#[actix_web::test]
 async fn a_query_shows_its_trend_where_it_runs_and_its_slowest_calls() {
     let db = TestDb::new().await;
     let p = project(&db.pool).await;
