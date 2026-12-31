@@ -149,9 +149,13 @@ pub async fn list_projects(
             .map(|p| p.id)
             .filter(|&id| actor.access.can(Resource::Issues, Action::Read, Some(id)))
             .collect();
-        let mut stats = StatsService::list_stats(pool.get_ref(), &ids, period_hours).await?;
         for response in &mut responses {
-            response.stats = stats.remove(&response.id);
+            if ids.contains(&response.id) {
+                response.stats =
+                    StatsService::list_stats(pool.get_ref(), &[response.id], period_hours)
+                        .await?
+                        .remove(&response.id);
+            }
         }
     }
 
