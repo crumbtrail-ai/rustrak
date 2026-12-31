@@ -183,7 +183,8 @@ impl StatsService {
                 let (open, fatal, new_current, new_previous) = counts;
                 entry.open_issues = open;
                 entry.fatal_issues = fatal;
-                entry.new_issues = MetricDelta::new(new_current, Some(new_previous));
+                entry.new_issues =
+                    MetricDelta::new(new_current + new_previous, Some(new_previous));
             }
         }
 
