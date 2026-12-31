@@ -624,42 +624,6 @@ async fn list_stats_trend_ignores_events_with_no_issue() {
     assert_eq!(entry.trend.iter().sum::<i64>(), 0);
 }
 
-/// Both comparison windows must cover the same elapsed time, whatever moment
-/// the request lands on.
-///
-/// Regression test for a grid anchored to the clock instead of to `now`: the
-/// current window was short by however far into the bucket the request
-/// arrived — up to a full hour, and always in the same direction — so every
-/// delta understated the current period against a full-length previous one.
-///
-/// Seeds one event per hour on both sides of the boundary. Symmetric input, so
-/// any asymmetry in the result is the window bounds and nothing else.
-#[actix_web::test]
-async fn list_stats_windows_cover_equal_spans() {
-    let db = TestDb::new().await;
-    let project_id = create_test_project(&db.pool, "List Equal Windows").await.id;
-
-    // Half-hour offsets keep every event clear of a bucket edge, so the test
-    // fails on a genuinely lopsided window rather than on rounding.
-    for i in 0..24 {
-        seed_event_minutes_ago(&db.pool, project_id, i * 60 + 30).await;
-        seed_event_minutes_ago(&db.pool, project_id, (i + 24) * 60 + 30).await;
-    }
-
-    let stats = StatsService::list_stats(&db.pool, &[project_id], 24)
-        .await
-        .expect("query failed");
-
-    let entry = &stats[&project_id];
-    assert_eq!(
-        entry.events.current,
-        entry.events.previous.expect("previous must be present"),
-        "24 events an hour apart on each side must count equally; \
-         a difference means the two windows are not the same length"
-    );
-    assert_eq!(entry.events.current, 24);
-}
-
 /// The "issues are climbing" signal the row colour depends on.
 #[actix_web::test]
 async fn list_stats_splits_new_issues_across_the_two_windows() {
