@@ -24,7 +24,7 @@ impl InvitationService {
 
         if input.project_id.is_some() && input.role_id.is_none() {
             return Err(
-                AppError::Validation("A project needs a role to give on it".to_string())
+                AppError::Validation("A project needs a role to give on it".to_owned())
                     .with_field("role_id", FieldErrorCode::Required),
             );
         }
@@ -32,19 +32,19 @@ impl InvitationService {
         let email = User::normalize_email(&input.email);
 
         if !crate::protocol::is_valid_email(&email) {
-            return Err(AppError::Validation("Invalid email format".to_string()));
+            return Err(AppError::Validation("Invalid email format".to_owned()));
         }
 
         if UsersService::get_by_email(pool, &email).await?.is_some() {
             return Err(
-                AppError::Conflict("A user with that email already exists".to_string())
+                AppError::Conflict("A user with that email already exists".to_owned())
                     .with_field("email", FieldErrorCode::AlreadyExists),
             );
         }
 
         if Self::pending_for_email(pool, &email).await?.is_some() {
             return Err(AppError::Conflict(
-                "A pending invitation for that email already exists".to_string(),
+                "A pending invitation for that email already exists".to_owned(),
             )
             .with_field("email", FieldErrorCode::AlreadyExists));
         }
@@ -148,18 +148,18 @@ impl InvitationService {
     pub async fn accept(pool: &DbPool, token: &str, password: &str) -> AppResult<User> {
         let invitation = Self::get(pool, token)
             .await?
-            .ok_or_else(|| AppError::Validation("Invalid invitation token".to_string()))?;
+            .ok_or_else(|| AppError::Validation("Invalid invitation token".to_owned()))?;
 
         if !invitation.is_acceptable(Utc::now()) {
             return Err(AppError::Validation(
-                "Invitation is expired or already used".to_string(),
+                "Invitation is expired or already used".to_owned(),
             ));
         }
 
         // No length policy — accounts created via invitation use the same rule as
         // login (password is simply required, not length-restricted).
         if password.is_empty() {
-            return Err(AppError::Validation("Password is required".to_string()));
+            return Err(AppError::Validation("Password is required".to_owned()));
         }
 
         // An invitation from before email normalization can name a case
@@ -169,7 +169,7 @@ impl InvitationService {
             .is_some()
         {
             return Err(AppError::Conflict(
-                "A user with that email already exists".to_string(),
+                "A user with that email already exists".to_owned(),
             ));
         }
 
@@ -226,7 +226,7 @@ impl InvitationService {
         if consumed.rows_affected() == 0 {
             // Someone else consumed/revoked it first — roll back the user.
             return Err(AppError::Validation(
-                "Invitation is expired or already used".to_string(),
+                "Invitation is expired or already used".to_owned(),
             ));
         }
 
@@ -246,7 +246,7 @@ impl InvitationService {
 
         if result.rows_affected() == 0 {
             return Err(AppError::NotFound(
-                "Pending invitation not found".to_string(),
+                "Pending invitation not found".to_owned(),
             ));
         }
 

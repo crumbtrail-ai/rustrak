@@ -135,7 +135,7 @@ pub(crate) fn start_pending_sign_in(session: &Session, user: &User) -> AppResult
 }
 
 fn incorrect_code() -> AppError {
-    AppError::Unauthorized("Invalid two-factor code".to_string())
+    AppError::Unauthorized("Invalid two-factor code".to_owned())
         .with_field("code", FieldErrorCode::Incorrect)
 }
 
@@ -157,7 +157,7 @@ async fn confirm_password(limiter: &LoginLimiter, user: User, password: &str) ->
     if password_matches(user, password).await? {
         Ok(())
     } else {
-        Err(AppError::Validation("Password is incorrect".to_string())
+        Err(AppError::Validation("Password is incorrect".to_owned())
             .with_field("password", FieldErrorCode::Incorrect))
     }
 }
@@ -206,7 +206,7 @@ pub(crate) async fn second_factor_for_link(
     }
     // The password first: whether the account has a second factor is not
     // for someone who does not know it.
-    let invalid = || AppError::Unauthorized("Invalid credentials".to_string());
+    let invalid = || AppError::Unauthorized("Invalid credentials".to_owned());
     let user = UsersService::get_by_id(pool, user_id)
         .await?
         .ok_or_else(invalid)?;
@@ -257,12 +257,12 @@ pub async fn complete_sign_in(
         .ok()
         .flatten()
         .ok_or_else(|| {
-            AppError::Unauthorized("No sign-in is waiting for a two-factor code".to_string())
+            AppError::Unauthorized("No sign-in is waiting for a two-factor code".to_owned())
         })?;
     if pending.expires_at <= Utc::now().timestamp() {
         session.remove(PENDING_KEY);
         return Err(AppError::Unauthorized(
-            "The sign-in expired; enter your password again".to_string(),
+            "The sign-in expired; enter your password again".to_owned(),
         ));
     }
 
@@ -270,12 +270,12 @@ pub async fn complete_sign_in(
     // and before the attempt, so a stale sign-in spends none.
     let user = UsersService::get_by_id(pool.get_ref(), pending.user_id)
         .await?
-        .ok_or_else(|| AppError::Unauthorized("User not found".to_string()))?;
+        .ok_or_else(|| AppError::Unauthorized("User not found".to_owned()))?;
     user.ensure_active()?;
     if password_fingerprint(&user) != pending.password {
         session.remove(PENDING_KEY);
         return Err(AppError::Unauthorized(
-            "The password changed; enter the new one".to_string(),
+            "The password changed; enter the new one".to_owned(),
         ));
     }
 
@@ -363,7 +363,7 @@ pub async fn setup(
     let user = user.0;
     if TwoFactorService::is_enabled(pool.get_ref(), user.id).await? {
         return Err(AppError::Conflict(
-            "Two-factor sign-in is already on".to_string(),
+            "Two-factor sign-in is already on".to_owned(),
         ));
     }
     let (user_id, email) = (user.id, user.email.clone());
@@ -415,9 +415,9 @@ pub async fn enable(
         .flatten()
         .filter(|setup| setup.user_id == user.0.id)
         .map(|setup| setup.secret)
-        .ok_or_else(|| AppError::NotFound("No two-factor setup is in progress".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("No two-factor setup is in progress".to_owned()))?;
     let key = two_factor::base32_decode(&secret)
-        .ok_or_else(|| AppError::Internal("Two-factor setup secret is not base32".to_string()))?;
+        .ok_or_else(|| AppError::Internal("Two-factor setup secret is not base32".to_owned()))?;
     let step = two_factor::matching_step(
         &key,
         &two_factor::compact_code(&body.code),
@@ -425,7 +425,7 @@ pub async fn enable(
         None,
     )
     .ok_or_else(|| {
-        AppError::Validation("Invalid two-factor code".to_string())
+        AppError::Validation("Invalid two-factor code".to_owned())
             .with_field("code", FieldErrorCode::Incorrect)
     })?;
 
@@ -470,13 +470,13 @@ pub async fn regenerate_recovery_codes(
 ) -> AppResult<HttpResponse> {
     let (user_id, email) = (user.0.id, user.0.email.clone());
     if !TwoFactorService::is_enabled(pool.get_ref(), user_id).await? {
-        return Err(AppError::NotFound("Two-factor sign-in is off".to_string()));
+        return Err(AppError::NotFound("Two-factor sign-in is off".to_owned()));
     }
     confirm_password(&limiter, user.0, &body.password).await?;
     // Checked again with the write: it may have been turned off meanwhile.
     let codes = TwoFactorService::regenerate_recovery_codes(pool.get_ref(), user_id)
         .await?
-        .ok_or_else(|| AppError::NotFound("Two-factor sign-in is off".to_string()))?;
+        .ok_or_else(|| AppError::NotFound("Two-factor sign-in is off".to_owned()))?;
     security_email::notify(
         pool.get_ref(),
         &config.smtp,
@@ -513,11 +513,11 @@ pub async fn disable(
 ) -> AppResult<HttpResponse> {
     let (user_id, email) = (user.0.id, user.0.email.clone());
     if !TwoFactorService::is_enabled(pool.get_ref(), user_id).await? {
-        return Err(AppError::NotFound("Two-factor sign-in is off".to_string()));
+        return Err(AppError::NotFound("Two-factor sign-in is off".to_owned()));
     }
     confirm_password(&limiter, user.0, &body.password).await?;
     if !TwoFactorService::disable(pool.get_ref(), user_id).await? {
-        return Err(AppError::NotFound("Two-factor sign-in is off".to_string()));
+        return Err(AppError::NotFound("Two-factor sign-in is off".to_owned()));
     }
     security_email::notify(
         pool.get_ref(),
@@ -557,7 +557,7 @@ pub async fn reset_for_user(
     // Their own goes through the password, not around it.
     if actor.user_id() == Some(user_id) {
         return Err(AppError::Forbidden(
-            "Turn off your own two-factor sign-in from your account settings".to_string(),
+            "Turn off your own two-factor sign-in from your account settings".to_owned(),
         ));
     }
     let target = UsersService::get_by_id(pool.get_ref(), user_id)
@@ -566,12 +566,12 @@ pub async fn reset_for_user(
     // As with changing or deleting one: only an owner weakens an owner.
     if target.is_admin() && !actor.is_owner() {
         return Err(AppError::Forbidden(
-            "Only an owner can reset an owner's two-factor sign-in".to_string(),
+            "Only an owner can reset an owner's two-factor sign-in".to_owned(),
         ));
     }
     if !TwoFactorService::reset(pool.get_ref(), user_id).await? {
         return Err(AppError::NotFound(
-            "Two-factor sign-in is off for this user".to_string(),
+            "Two-factor sign-in is off for this user".to_owned(),
         ));
     }
     security_email::notify(

@@ -631,18 +631,18 @@ mod tests {
         did: Option<&str>,
     ) -> SessionUpdate {
         SessionUpdate {
-            sid: Some("sid-1".to_string()),
+            sid: Some("sid-1".to_owned()),
             did: did.map(|s| s.to_string()),
             seq: Some(0),
             init,
-            started: Some("2026-06-10T10:00:00.000Z".to_string()),
+            started: Some("2026-06-10T10:00:00.000Z".to_owned()),
             timestamp: None,
             duration: None,
             status: Some(status),
             errors,
             attrs: Some(SessionAttributes {
-                release: Some("1.0.0".to_string()),
-                environment: Some("production".to_string()),
+                release: Some("1.0.0".to_owned()),
+                environment: Some("production".to_owned()),
             }),
         }
     }
@@ -752,7 +752,7 @@ mod tests {
     fn pre_aggregated_sums_correctly() {
         let mut state = AggregatorState::default();
         let item = SessionAggregateItem {
-            started: Some("2026-06-10T10:00:00.000Z".to_string()),
+            started: Some("2026-06-10T10:00:00.000Z".to_owned()),
             did: None,
             exited: 5,
             errored: 2,
@@ -796,7 +796,7 @@ mod tests {
             1,
             &make_update(false, SessionStatus::Ok, 0, Some("u1")),
         );
-        assert_eq!(users(&state), vec![("u1".to_string(), false)]);
+        assert_eq!(users(&state), vec![("u1".to_owned(), false)]);
     }
 
     /// Relay's `nil_to_none`: a nil UUID, hyphenated or not, is no user.
@@ -1039,7 +1039,7 @@ mod tests {
         }))
         .unwrap();
         apply_aggregate_item(&mut state, 1, "2.0.0", "staging", &item);
-        assert_eq!(users(&state), vec![("u1".to_string(), true)]);
+        assert_eq!(users(&state), vec![("u1".to_owned(), true)]);
     }
 
     #[test]
@@ -1063,7 +1063,7 @@ mod tests {
     fn pre_aggregated_unhandled_counts_as_errored() {
         let mut state = AggregatorState::default();
         let item = SessionAggregateItem {
-            started: Some("2026-06-10T10:00:00.000Z".to_string()),
+            started: Some("2026-06-10T10:00:00.000Z".to_owned()),
             did: None,
             exited: 5,
             errored: 1,
@@ -1085,15 +1085,15 @@ mod tests {
             apply_cardinality_cap(&mut state, 1, format!("v{i}"), 3);
         }
         // Cap = 3; next release should overflow
-        let result = apply_cardinality_cap(&mut state, 1, "v99".to_string(), 3);
+        let result = apply_cardinality_cap(&mut state, 1, "v99".to_owned(), 3);
         assert_eq!(result, OVERFLOW_RELEASE);
     }
 
     #[test]
     fn cardinality_cap_allows_existing_release() {
         let mut state = AggregatorState::default();
-        apply_cardinality_cap(&mut state, 1, "v1.0.0".to_string(), 1);
-        let result = apply_cardinality_cap(&mut state, 1, "v1.0.0".to_string(), 1);
+        apply_cardinality_cap(&mut state, 1, "v1.0.0".to_owned(), 1);
+        let result = apply_cardinality_cap(&mut state, 1, "v1.0.0".to_owned(), 1);
         assert_eq!(result, "v1.0.0");
     }
 
@@ -1101,16 +1101,16 @@ mod tests {
     fn failed_flush_merges_counts_and_crash_flags_back_into_state() {
         let key = BucketKey {
             project_id: 1,
-            release: "v1".to_string(),
-            environment: "prod".to_string(),
+            release: "v1".to_owned(),
+            environment: "prod".to_owned(),
             bucket: Utc::now(),
         };
         let user = UserKey {
             project_id: 1,
-            release: "v1".to_string(),
-            environment: "prod".to_string(),
+            release: "v1".to_owned(),
+            environment: "prod".to_owned(),
             day: key.bucket.date_naive(),
-            did: "did".to_string(),
+            did: "did".to_owned(),
         };
         let mut state = AggregatorState {
             counts: HashMap::from([(

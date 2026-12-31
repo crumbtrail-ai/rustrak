@@ -30,7 +30,7 @@ fn require_sees(actor: &ApiActor, scope: Scope) -> AppResult<()> {
         Some(id) => actor.require(Resource::Project, Action::Read, Some(id)),
         None if actor.access.can_somewhere(Resource::Issues, Action::Read) => Ok(()),
         None => Err(AppError::Forbidden(
-            "Missing permission issues:read".to_string(),
+            "Missing permission issues:read".to_owned(),
         )),
     }
 }
@@ -83,7 +83,7 @@ async fn editable(
         Ok(view)
     } else {
         Err(AppError::Forbidden(
-            "Only its creator or an admin changes a shared view".to_string(),
+            "Only its creator or an admin changes a shared view".to_owned(),
         ))
     }
 }
@@ -133,14 +133,14 @@ async fn set_default(
     require_sees(actor, scope)?;
     if whose == DefaultScope::Project && !manages(actor, scope) {
         return Err(AppError::Forbidden(
-            "Only an admin sets the shared default".to_string(),
+            "Only an admin sets the shared default".to_owned(),
         ));
     }
     if let Some(id) = view_id {
         let view = SavedViewService::get_visible(pool, scope, id, actor.user_id()).await?;
         if view.page != page || (whose == DefaultScope::Project && !view.is_shared()) {
             return Err(
-                AppError::Validation("Not a shared view of that page".to_string())
+                AppError::Validation("Not a shared view of that page".to_owned())
                     .with_field("view_id", FieldErrorCode::Invalid),
             );
         }

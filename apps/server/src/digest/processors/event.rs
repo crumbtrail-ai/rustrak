@@ -110,7 +110,7 @@ impl Skip {
     /// The skip as a digest failure: transient, so the file is kept.
     fn into_error(self) -> AppError {
         AppError::Internal(match self {
-            Skip::OtherVersion => "Invalid pending event record identity".to_string(),
+            Skip::OtherVersion => "Invalid pending event record identity".to_owned(),
             Skip::CannotOpen(why) => format!("Failed to read event file: {why}"),
             Skip::Unreadable(why) => format!("Invalid pending event record: {why}"),
         })
@@ -653,7 +653,7 @@ impl ErrorProcessor {
         use std::sync::atomic::Ordering;
         if self.draining.load(Ordering::Relaxed) {
             return Err(AppError::Unavailable(
-                "the server is shutting down; retry later".to_string(),
+                "the server is shutting down; retry later".to_owned(),
             ));
         }
         if self.max_pending_events > 0 && pending >= self.max_pending_events {
@@ -664,7 +664,7 @@ impl ErrorProcessor {
                 );
             }
             return Err(AppError::Unavailable(
-                "the digest is behind; retry later".to_string(),
+                "the digest is behind; retry later".to_owned(),
             ));
         }
         let free = self.free_disk_bytes.load(Ordering::Relaxed);
@@ -677,7 +677,7 @@ impl ErrorProcessor {
                 );
             }
             return Err(AppError::Unavailable(
-                "the disk is nearly full; retry later".to_string(),
+                "the disk is nearly full; retry later".to_owned(),
             ));
         }
         Ok(())
@@ -741,7 +741,7 @@ impl ErrorProcessor {
     pub async fn digest(&self, pool: &DbPool, metadata: &EventMetadata) -> AppResult<Digested> {
         let Ok(event_id) = Uuid::parse_str(&metadata.event_id) else {
             // No file can hold it: an invalid event, dropped.
-            return Err(AppError::Validation("Invalid event_id format".to_string()));
+            return Err(AppError::Validation("Invalid event_id format".to_owned()));
         };
         let r = SpoolRef {
             project_id: metadata.project_id,
@@ -770,7 +770,7 @@ impl ErrorProcessor {
                 self.finish(pool, committed)
                     .await
                     .pop()
-                    .unwrap_or_else(|| Err(AppError::Internal("no digest result".to_string())))
+                    .unwrap_or_else(|| Err(AppError::Internal("no digest result".to_owned())))
             }
             Prepared::Done(r, digested) => {
                 self.settle(r.project_id, r.event_id, Ok(digested)).await
@@ -999,7 +999,7 @@ impl ErrorProcessor {
         if is_stale(&event_data, "timestamp") || is_stale(&event_data, "start_timestamp") {
             return Prepared::Kept(
                 r,
-                AppError::Validation("event timestamp is before 1970".to_string()),
+                AppError::Validation("event timestamp is before 1970".to_owned()),
             );
         }
         drop_stale_breadcrumbs(&mut event_data);
@@ -1063,7 +1063,7 @@ impl ErrorProcessor {
         if feedback.is_some() && !project.keeps(Product::Feedback) {
             return Prepared::Kept(
                 r,
-                AppError::Validation("feedback dropped: turned off for this project".to_string()),
+                AppError::Validation("feedback dropped: turned off for this project".to_owned()),
             );
         }
         // An issue the server found in a transaction or a replay.
@@ -1154,9 +1154,9 @@ impl ErrorProcessor {
         if let Some(feedback) = &feedback {
             // Sentry's occurrence: title "User Feedback", the message as its
             // subtitle, culprit "user".
-            denormalized.calculated_type = "User Feedback".to_string();
+            denormalized.calculated_type = "User Feedback".to_owned();
             denormalized.calculated_value = feedback.message.clone();
-            denormalized.culprit = "user".to_string();
+            denormalized.culprit = "user".to_owned();
         }
         if let Some(occurrence) = &occurrence {
             // Sentry's occurrence: its title and subtitle; the culprit stays
@@ -1339,7 +1339,7 @@ impl ErrorProcessor {
                     done.extend(batch.into_iter().map(|e| Committed {
                         e,
                         outcome: Err(error.take().unwrap_or_else(|| {
-                            AppError::Unavailable("the database failed the batch".to_string())
+                            AppError::Unavailable("the database failed the batch".to_owned())
                         })),
                         issue: None,
                     }));
@@ -1487,7 +1487,7 @@ impl ErrorProcessor {
                 .committer_closed
                 .load(std::sync::atomic::Ordering::Relaxed)
         {
-            return Err(AppError::Unavailable("the database is closing".to_string()));
+            return Err(AppError::Unavailable("the database is closing".to_owned()));
         }
         if slot.is_none() {
             let mut conn = crate::db::connect_committer(pool).await.map_err(|e| {
@@ -1602,7 +1602,7 @@ impl ErrorProcessor {
                     let result = match firsts.get(&key) {
                         Some(Some(digested)) => Ok(*digested),
                         _ => Err(AppError::Internal(
-                            "a copy of an event whose digest failed".to_string(),
+                            "a copy of an event whose digest failed".to_owned(),
                         )),
                     };
                     if result.is_ok() {
@@ -1655,7 +1655,7 @@ impl ErrorProcessor {
                     .await
                     .map(|()| Digested::Stored),
                 None => Err(AppError::Internal(
-                    "a stored event without its issue".to_string(),
+                    "a stored event without its issue".to_owned(),
                 )),
             },
         };
@@ -2607,13 +2607,13 @@ mod tests {
             AppError::Database(sqlx::Error::PoolTimedOut),
             AppError::Database(sqlx::Error::PoolClosed),
             AppError::Database(sqlx::Error::Io(std::io::Error::other("reset"))),
-            AppError::Unavailable("the disk is full".to_string()),
+            AppError::Unavailable("the disk is full".to_owned()),
         ] {
             assert!(is_outage(&outage), "{outage:?}");
         }
         for batch in [
             AppError::Database(sqlx::Error::RowNotFound),
-            AppError::Internal("events present that the dedupe did not see".to_string()),
+            AppError::Internal("events present that the dedupe did not see".to_owned()),
         ] {
             assert!(!is_outage(&batch), "{batch:?}");
         }
@@ -2707,17 +2707,17 @@ mod tests {
             sqlx::Error::PoolTimedOut
         )));
         assert!(should_retain_event(&AppError::Internal(
-            "Failed to read event file: connection reset".to_string(),
+            "Failed to read event file: connection reset".to_owned(),
         )));
         assert!(should_retain_event(&AppError::Internal(
-            "Invalid pending event record: truncated".to_string(),
+            "Invalid pending event record: truncated".to_owned(),
         )));
         assert!(should_retain_event(&AppError::Internal(
-            "temporary database connection failure".to_string(),
+            "temporary database connection failure".to_owned(),
         )));
         // An event that does not parse is invalid, not a failure to retry.
         assert!(!should_retain_event(&AppError::Validation(
-            "Invalid event JSON: trailing data".to_string(),
+            "Invalid event JSON: trailing data".to_owned(),
         )));
     }
 }

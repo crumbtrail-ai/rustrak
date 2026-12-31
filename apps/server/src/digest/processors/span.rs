@@ -341,21 +341,21 @@ impl SpanProcessor {
         // Relay's `TimestampProcessor` removes a span from before 1970.
         if is_stale(&data, "start_timestamp") || is_stale(&data, "timestamp") {
             return Err(AppError::Validation(
-                "span timestamp is before 1970".to_string(),
+                "span timestamp is before 1970".to_owned(),
             ));
         }
 
         // Both timestamps are required — Relay's `validate_standalone_span`
         // rejects the span outright when either is absent.
         let start_timestamp = extract_timestamp(&data, "start_timestamp")
-            .ok_or_else(|| AppError::Validation("span missing start_timestamp".to_string()))?;
+            .ok_or_else(|| AppError::Validation("span missing start_timestamp".to_owned()))?;
         let timestamp = extract_timestamp(&data, "timestamp")
-            .ok_or_else(|| AppError::Validation("span missing timestamp".to_string()))?;
+            .ok_or_else(|| AppError::Validation("span missing timestamp".to_owned()))?;
 
         // Mirrors Relay's DiscardReason::Timestamp.
         if start_timestamp > timestamp {
             return Err(AppError::Validation(
-                "span start_timestamp is after timestamp".to_string(),
+                "span start_timestamp is after timestamp".to_owned(),
             ));
         }
 

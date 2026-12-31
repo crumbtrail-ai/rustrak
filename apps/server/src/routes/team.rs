@@ -130,13 +130,13 @@ pub async fn create_user(
     })?;
     if role == UserRole::Admin && !actor.is_owner() {
         return Err(AppError::Forbidden(
-            "Only an owner can create an owner".to_string(),
+            "Only an owner can create an owner".to_owned(),
         ));
     }
     // Without SSO the account could never sign in.
     let Some(config) = oidc.config() else {
         return Err(AppError::Validation(
-            "Accounts are created ahead only for SSO, which is not configured".to_string(),
+            "Accounts are created ahead only for SSO, which is not configured".to_owned(),
         ));
     };
     let identity = body
@@ -194,7 +194,7 @@ pub async fn update_team_role(
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", user_id)))?;
     if (new_role == UserRole::Admin || target.is_admin()) && !actor.is_owner() {
         return Err(AppError::Forbidden(
-            "Only an owner can change an owner".to_string(),
+            "Only an owner can change an owner".to_owned(),
         ));
     }
 
@@ -203,7 +203,7 @@ pub async fn update_team_role(
         && UsersService::primary_user_id(pool.get_ref()).await? == Some(user_id)
     {
         return Err(AppError::Forbidden(
-            "The primary admin's role cannot be changed".to_string(),
+            "The primary admin's role cannot be changed".to_owned(),
         ));
     }
 
@@ -216,7 +216,7 @@ pub async fn update_team_role(
         // well-formed but not acceptable for this user right now. The
         // blamed input is the role select, the only field in the body.
         return Err(
-            AppError::Conflict("Cannot demote the last admin".to_string())
+            AppError::Conflict("Cannot demote the last admin".to_owned())
                 .with_field("role", FieldErrorCode::Invalid),
         );
     }
@@ -254,14 +254,14 @@ pub async fn delete_user(
     // Cannot delete your own account (avoids accidental self-lockout).
     if actor.user_id() == Some(user_id) {
         return Err(AppError::Forbidden(
-            "You cannot delete your own account".to_string(),
+            "You cannot delete your own account".to_owned(),
         ));
     }
 
     // The primary (first-registered) account cannot be deleted.
     if UsersService::primary_user_id(pool.get_ref()).await? == Some(user_id) {
         return Err(AppError::Forbidden(
-            "The primary admin cannot be deleted".to_string(),
+            "The primary admin cannot be deleted".to_owned(),
         ));
     }
 
@@ -271,12 +271,12 @@ pub async fn delete_user(
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", user_id)))?;
     if target.is_admin() && !actor.is_owner() {
         return Err(AppError::Forbidden(
-            "Only an owner can delete an owner".to_string(),
+            "Only an owner can delete an owner".to_owned(),
         ));
     }
     if target.is_admin() && UsersService::admin_count(pool.get_ref()).await? <= 1 {
         return Err(AppError::Conflict(
-            "Cannot delete the last admin".to_string(),
+            "Cannot delete the last admin".to_owned(),
         ));
     }
 

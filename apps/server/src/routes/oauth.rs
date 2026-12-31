@@ -56,7 +56,7 @@ pub fn accepted_resources(config: &Config) -> Vec<String> {
 }
 
 fn no_issuer() -> AppError {
-    AppError::NotFound("Signing in needs DASHBOARD_URL or PUBLIC_URL set on the server".to_string())
+    AppError::NotFound("Signing in needs DASHBOARD_URL or PUBLIC_URL set on the server".to_owned())
 }
 
 /// The resource a token for `/mcp` is issued for (RFC 8707).

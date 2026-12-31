@@ -59,8 +59,8 @@ fn coerce_fingerprint_element(part: &Value) -> Option<String> {
     match part {
         Value::String(s) => Some(s.clone()),
         // True/False (capitalized) for legacy python compatibility.
-        Value::Bool(true) => Some("True".to_string()),
-        Value::Bool(false) => Some("False".to_string()),
+        Value::Bool(true) => Some("True".to_owned()),
+        Value::Bool(false) => Some("False".to_owned()),
         Value::Number(n) => {
             if let Some(i) = n.as_i64() {
                 Some(i.to_string())
@@ -110,11 +110,11 @@ fn get_type_and_value(event_data: &Value) -> (String, String) {
 
     // Try to extract from logentry/message
     if let Some(message) = get_log_message(event_data) {
-        return ("Log Message".to_string(), truncate(&message, 1024));
+        return ("Log Message".to_owned(), truncate(&message, 1024));
     }
 
     // Fallback
-    ("Unknown".to_string(), String::new())
+    ("Unknown".to_owned(), String::new())
 }
 
 /// Gets the main exception (the last one in the chain)
@@ -172,7 +172,7 @@ fn get_transaction(event_data: &Value) -> String {
         .get("transaction")
         .and_then(|t| t.as_str())
         .map(|s| truncate(s, 200))
-        .unwrap_or_else(|| "<no transaction>".to_string())
+        .unwrap_or_else(|| "<no transaction>".to_owned())
 }
 
 /// Generates the error title

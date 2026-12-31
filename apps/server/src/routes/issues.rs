@@ -783,7 +783,7 @@ pub async fn bulk_delete_issues(
 ) -> AppResult<HttpResponse> {
     let body = body.map_err(|error| {
         if error.as_response_error().status_code() == actix_web::http::StatusCode::PAYLOAD_TOO_LARGE {
-            AppError::PayloadTooLarge("Bulk delete request is too large".to_string())
+            AppError::PayloadTooLarge("Bulk delete request is too large".to_owned())
         } else {
             AppError::Validation(
                 "Specify exactly one of ids or filter (open, resolved, muted, all), with no extra fields"
@@ -822,7 +822,7 @@ pub async fn delete_issues(
 fn require_user(actor: &ApiActor) -> AppResult<i32> {
     actor
         .user_id()
-        .ok_or_else(|| AppError::Validation("This action requires a user session".to_string()))
+        .ok_or_else(|| AppError::Validation("This action requires a user session".to_owned()))
 }
 
 #[cfg_attr(feature = "openapi", utoipa::path(

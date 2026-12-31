@@ -223,7 +223,7 @@ pub async fn create_project(
     // projects, they could never see what they created.
     if actor.visible_projects() == ProjectScope::Only(vec![]) {
         return Err(AppError::Forbidden(
-            "Creating a project also requires a project permission".to_string(),
+            "Creating a project also requires a project permission".to_owned(),
         ));
     }
     let project = ProjectService::create(pool.get_ref(), body.into_inner()).await?;

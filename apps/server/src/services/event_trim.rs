@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn trim_extra_uses_the_real_relay_budget_of_256kb() {
         let mut extra = serde_json::Map::new();
-        extra.insert("huge".to_string(), json!("x".repeat(300_000)));
+        extra.insert("huge".to_owned(), json!("x".repeat(300_000)));
         let mut event = json!({ "extra": extra });
 
         trim_oversized_event(&mut event);

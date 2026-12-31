@@ -122,12 +122,12 @@ fn permissions(pairs: Vec<(Resource, Action)>) -> Vec<Permission> {
 
 fn validate(name: &str) -> AppResult<()> {
     if name.trim().is_empty() {
-        return Err(AppError::Validation("Role name is required".to_string())
+        return Err(AppError::Validation("Role name is required".to_owned())
             .with_field("name", FieldErrorCode::Required));
     }
     if name.chars().count() > 100 {
         return Err(
-            AppError::Validation("Role name is at most 100 characters".to_string())
+            AppError::Validation("Role name is at most 100 characters".to_owned())
                 .with_field("name", FieldErrorCode::TooLong),
         );
     }
@@ -462,7 +462,7 @@ pub async fn set_assignments(
     let user_id = path.into_inner();
     if actor.user_id() == Some(user_id) {
         return Err(AppError::Forbidden(
-            "You cannot change your own roles".to_string(),
+            "You cannot change your own roles".to_owned(),
         ));
     }
     UsersService::get_by_id(pool.get_ref(), user_id)
@@ -493,7 +493,7 @@ pub async fn set_assignments(
             None => actor.access.covers(&grants, None),
             Some(ids) if ids.is_empty() => {
                 return Err(
-                    AppError::Validation("Choose at least one project".to_string())
+                    AppError::Validation("Choose at least one project".to_owned())
                         .with_field("project_ids", FieldErrorCode::Invalid),
                 );
             }

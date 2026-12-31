@@ -80,7 +80,7 @@ fn dedupe_key(container_hash: &str, index: usize, delivery_id: Uuid) -> String {
 /// to the VARCHAR(20) column, which Postgres enforces.
 fn normalize_level(level: &str) -> String {
     if level.is_empty() {
-        "info".to_string()
+        "info".to_owned()
     } else {
         clamp(level, 20)
     }

@@ -325,7 +325,7 @@ mod tests {
             .unwrap();
         crate::db::run_migrations(&pool).await.unwrap();
         let parent = Linked {
-            trace_id: "t".to_string(),
+            trace_id: "t".to_owned(),
             span_id: 1,
             segment_id: 1,
         };

@@ -178,7 +178,7 @@ pub(crate) fn fold_event(
     let regressed = state.status == STATUS_RESOLVED && !resolution_holds;
     if regressed {
         state.status = crate::models::STATUS_UNRESOLVED.to_string();
-        state.status_details = "{}".to_string();
+        state.status_details = "{}".to_owned();
         state.regressed = true;
     }
 
@@ -682,7 +682,7 @@ async fn write_batch(
         // count below is of rows actually inserted.
         if inserted != expected {
             return Err(AppError::Internal(
-                "events present that the dedupe did not see".to_string(),
+                "events present that the dedupe did not see".to_owned(),
             ));
         }
     }
