@@ -575,6 +575,8 @@ impl RoleService {
         }
         if let Some((read, access)) = ACCESS.lock().ok().and_then(|m| m.get(&user_id).cloned())
             && read.elapsed() < ACCESS_TTL
+            // The tests share a process and count their users from 1 in every database.
+            && !cfg!(feature = "test-seams")
         {
             return Ok(access);
         }
