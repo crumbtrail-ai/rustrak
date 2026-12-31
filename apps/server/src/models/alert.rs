@@ -49,9 +49,8 @@ impl ProviderType {
     /// visible, its values (usually tokens) do not.
     fn secret_fields(self) -> &'static [&'static str] {
         match self {
-            ProviderType::Email => &["smtp_password"],
             ProviderType::Slack => &["token"],
-            ProviderType::Webhook | ProviderType::CustomWebhook => &["secret", "headers"],
+            ProviderType::Email | ProviderType::Webhook | ProviderType::CustomWebhook => &[],
         }
     }
 
