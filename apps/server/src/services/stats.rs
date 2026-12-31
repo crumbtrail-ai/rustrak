@@ -137,19 +137,9 @@ impl StatsService {
         // later half is the sparkline and the current counts, the earlier half
         // is the comparison window.
         //
-        // Anchored to `now` rather than to a clock boundary. Flooring `now` to
-        // the bucket size instead makes the current window short by however far
-        // into the bucket the request lands — up to a full bucket, and always
-        // in the same direction — so every delta on the page understated the
-        // current period against a full-length previous one. Sentry splits this
-        // the same way: `get_session_stats` derives its comparison bounds from
-        // `now` directly, and only the timeseries is bucket-aligned.
-        //
-        // The cost is that bars no longer start on the hour, which a sparkline
-        // with no x-axis cannot show anyway; the gain is that every bucket
-        // covers a whole interval, including the newest.
+        // Aligned to the width of a bar, so a reload shows the same bars.
         let bucket_secs = ((period_hours * 3600) / LIST_TREND_BUCKETS).max(1);
-        let now = Utc::now().timestamp();
+        let now = Utc::now().timestamp() / bucket_secs * bucket_secs;
         let first = now - LIST_TREND_BUCKETS * 2 * bucket_secs;
         let current_start = now - LIST_TREND_BUCKETS * bucket_secs;
 
