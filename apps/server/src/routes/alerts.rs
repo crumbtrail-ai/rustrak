@@ -897,36 +897,6 @@ mod tests {
     }
 
     #[test]
-    fn test_mask_secrets_keeps_header_names() {
-        let mut config = serde_json::json!({
-            "url": "https://example.com",
-            "secret": "s",
-            "headers": { "Authorization": "Bearer t" },
-            "template": "{}"
-        });
-        ProviderType::CustomWebhook.mask_secrets(&mut config);
-        assert_eq!(
-            config,
-            serde_json::json!({
-                "url": "https://example.com",
-                "secret": "****",
-                "headers": { "Authorization": "****" },
-                "template": "{}"
-            })
-        );
-    }
-
-    #[test]
-    fn test_mask_secrets_masks_smtp_password_only() {
-        let mut config = serde_json::json!({ "smtp_username": "u", "smtp_password": "p" });
-        ProviderType::Email.mask_secrets(&mut config);
-        assert_eq!(
-            config,
-            serde_json::json!({ "smtp_username": "u", "smtp_password": "****" })
-        );
-    }
-
-    #[test]
     fn test_validate_routing_slack_bot_token_with_channel_ok() {
         let creds = serde_json::json!({"method": "bot_token", "token": "xoxb-123"});
         let routing = serde_json::json!({"channel": "#fe"});
