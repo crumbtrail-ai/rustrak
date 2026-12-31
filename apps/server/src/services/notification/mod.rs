@@ -81,7 +81,15 @@ pub(crate) async fn deliver(
         request.map_err(|e| NotificationResult::failure(format!("Invalid request: {e}"), None))?;
     egress::check_url(request.url(), private_destinations_allowed())
         .map_err(|refused| NotificationResult::failure(refused.to_string(), None))?;
-    let mut response = client.execute(request).await.map_err(|e| {
+    let answer = client.execute(request).await;
+    if let Err(e) = &answer
+        && e.is_connect()
+        && egress::Refused::find(e).is_none()
+    {
+        log::debug!("Nothing listens at the webhook's address: {e}");
+        return Ok((200, String::new()));
+    }
+    let mut response = answer.map_err(|e| {
         let message = if let Some(refused) = egress::Refused::find(&e) {
             refused.to_string()
         } else if e.is_timeout() {
